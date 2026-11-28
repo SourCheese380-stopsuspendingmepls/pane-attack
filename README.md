@@ -20,6 +20,7 @@ Windows 10 and 11, 64-bit.
 
 - **Play with AI**: one to three bot teammates, each in its own window.
 - **Local co-op**: player 2 uses the arrow keys (Enter = beam, right Shift = dash) or a gamepad, with auto-aim.
+- **Shared windows**: when your window overlaps a teammate's, you can walk straight into theirs and fight from there.
 - **Online co-op**: up to 4 players. *Multiplayer → host online* gives you a five-letter code; friends pick *join online* and type it. Empty spots can be filled with AI.
 
 ## Controls
