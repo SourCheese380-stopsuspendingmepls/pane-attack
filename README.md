@@ -16,6 +16,12 @@ Your game window keeps shrinking. Shoot its walls to push them back out, and hun
 
 Windows 10 and 11, 64-bit.
 
+## Play together
+
+- **Play with AI**: one to three bot teammates, each in its own window.
+- **Local co-op**: player 2 uses the arrow keys (Enter = beam, right Shift = dash) or a gamepad, with auto-aim.
+- **Online co-op**: up to 4 players. *Multiplayer → host online* gives you a five-letter code; friends pick *join online* and type it. Empty spots can be filled with AI.
+
 ## Controls
 
 | Key | Action |

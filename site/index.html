@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pane Attack — a shooter where your windows are the battlefield</title>
-<meta name="description" content="A free desktop shooter for Windows. Your game window shrinks, you shoot its walls to push them back, and big enemies arrive in windows of their own.">
+<meta name="description" content="A free desktop shooter for Windows. Your game window shrinks, you shoot its walls to push them back, and big enemies arrive in windows of their own. Play solo, with AI teammates, or online with up to 3 friends.">
 <meta property="og:title" content="Pane Attack">
 <meta property="og:description" content="A desktop shooter where your windows are the battlefield. Free for Windows.">
 <meta property="og:image" content="https://raw.githubusercontent.com/SourCheese380-stopsuspendingmepls/pane-attack/main/site/assets/og.jpg">
@@ -122,6 +122,10 @@ h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.15; font-weight: 800; mar
 .rules svg.art { width: 100%; height: 120px; display: block; margin-bottom: 14px; }
 .rules h3 { margin: 0 0 6px; font-size: 18px; font-weight: 800; line-height: 1.25; }
 .rules p { margin: 0; color: var(--muted); font-size: 15px; }
+.rules.three { grid-template-columns: repeat(3, 1fr); }
+.rules.three .win:nth-child(3) { margin-top: 30px; }
+@media (max-width: 980px) { .rules.three { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .rules.three { grid-template-columns: 1fr; } }
 @media (max-width: 980px) { .rules { grid-template-columns: repeat(2, 1fr); } .rules .win { margin-top: 0 !important; } }
 @media (max-width: 560px) { .rules { grid-template-columns: 1fr; } }
 
@@ -186,6 +190,7 @@ kbd { font: 800 14px/1 Outfit, sans-serif; color: var(--ink); background: #1a172
   <a class="brand" href="#top"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="6" width="56" height="52" rx="11" fill="#0b0a14"/><path d="M22 43 56 22" stroke="#1fb8ff" stroke-width="9" stroke-linecap="round"/><path d="M22 43 56 22" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><path d="M4 17a11 11 0 0 1 11-11h34a11 11 0 0 1 11 11v2H4z" fill="#fff"/><circle cx="13" cy="12.5" r="2.4" fill="#0b0a14"/><circle cx="22" cy="43" r="6.5" fill="#fff"/><rect x="4" y="6" width="56" height="52" rx="11" fill="none" stroke="#fff" stroke-width="3.5"/></svg>Pane Attack</a>
   <nav aria-label="Sections">
     <a href="#how">How it plays</a>
+    <a href="#together">Co-op</a>
     <a href="#enemies">Enemies</a>
     <a href="#controls">Controls</a>
     <a href="#faq">FAQ</a>
@@ -198,9 +203,9 @@ kbd { font: 800 14px/1 Outfit, sans-serif; color: var(--ink); background: #1a172
   <div class="pitch">
     <div class="logo" role="img" aria-label="Pane Attack">PANE ATTACK</div>
     <h1>A shooter where your windows are the battlefield.</h1>
-    <p>Your game window keeps shrinking. Shoot its walls to push them back out, and hunt the enemies that open windows of their own.</p>
+    <p>Your game window keeps shrinking. Shoot its walls to push them back out, and hunt the enemies that open windows of their own. Play alone, with AI teammates, or with friends.</p>
     <a class="btn dl" href="#download" data-dl><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download for Windows</a>
-    <div class="facts"><span>Free</span><span>Version <b class="ver">2.1.0</b></span><span>Windows 10 &amp; 11</span><span>113 MB</span></div>
+    <div class="facts"><span>Free</span><span>Version <b class="ver">3.0.0</b></span><span>Windows 10 &amp; 11</span><span>115 MB</span></div>
   </div>
   <p class="hint">This is a live preview. Move your mouse over the big window to steer.</p>
 </div>
@@ -264,6 +269,54 @@ kbd { font: 800 14px/1 Outfit, sans-serif; color: var(--ink); background: #1a172
           </svg>
           <h3>Upgrade between waves</h3>
           <p>Kills drop purple bits. Spend them in the shop on fire rate, multishot, pierce, homing, a stronger beam and more.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="together" aria-labelledby="co-h">
+    <h2 id="co-h">Play together</h2>
+    <p class="lead">Every player gets their own shrinking window. You share the bits and the shop, and a teammate who goes down comes back next wave.</p>
+    <div class="rules three">
+      <article class="win">
+        <div class="bar">play with AI<span class="caps"><i><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></i><i><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></i></span></div>
+        <div class="pane starry">
+          <svg class="art" viewBox="0 0 240 120" aria-hidden="true">
+            <rect x="14" y="26" width="96" height="74" rx="5" fill="#0c0b16" stroke="#f1eefa" stroke-width="3"/>
+            <circle cx="62" cy="63" r="6" fill="#fff"/>
+            <rect x="126" y="14" width="100" height="62" rx="5" fill="#0c0b16" stroke="#6ff3ff" stroke-width="3"/>
+            <circle cx="176" cy="45" r="6" fill="#6ff3ff"/><circle cx="176" cy="45" r="11" fill="none" stroke="#6ff3ff" stroke-width="2" opacity=".55"/>
+            <rect x="140" y="84" width="76" height="30" rx="5" fill="#0c0b16" stroke="#ff8ad8" stroke-width="3"/>
+            <circle cx="178" cy="99" r="5" fill="#ff8ad8"/>
+          </svg>
+          <h3>AI teammates</h3>
+          <p>Bring one to three bots. They dodge, grab bits, fire their beams and punch their own walls back out.</p>
+        </div>
+      </article>
+      <article class="win">
+        <div class="bar">local co-op<span class="caps"><i><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></i><i><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></i></span></div>
+        <div class="pane starry">
+          <svg class="art" viewBox="0 0 240 120" aria-hidden="true">
+            <rect x="16" y="20" width="98" height="80" rx="5" fill="#0c0b16" stroke="#f1eefa" stroke-width="3"/>
+            <circle cx="65" cy="60" r="6" fill="#fff"/>
+            <rect x="126" y="20" width="98" height="80" rx="5" fill="#0c0b16" stroke="#6ff3ff" stroke-width="3"/>
+            <circle cx="175" cy="60" r="6" fill="#6ff3ff"/>
+            <g fill="none" stroke="#6ff3ff" stroke-width="2.5" stroke-linejoin="round"><rect x="158" y="80" width="34" height="14" rx="7"/></g>
+          </svg>
+          <h3>Two on one PC</h3>
+          <p>Player 2 moves with the arrow keys or a gamepad and aims automatically. Enter fires the beam, right Shift dashes.</p>
+        </div>
+      </article>
+      <article class="win">
+        <div class="bar">online<span class="caps"><i><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></i><i><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></i></span></div>
+        <div class="pane starry">
+          <svg class="art" viewBox="0 0 240 120" aria-hidden="true">
+            <rect x="50" y="24" width="140" height="56" rx="8" fill="#0c0b16" stroke="#f1eefa" stroke-width="3"/>
+            <text x="120" y="62" text-anchor="middle" fill="#fff" font-family="Outfit, system-ui, sans-serif" font-weight="800" font-size="28" letter-spacing="5">K7RQM</text>
+            <g fill="#fff"><circle cx="88" cy="100" r="5"/></g><circle cx="108" cy="100" r="5" fill="#6ff3ff"/><circle cx="128" cy="100" r="5" fill="#ff8ad8"/><circle cx="148" cy="100" r="5" fill="#ffd84a"/>
+          </svg>
+          <h3>Online with a code</h3>
+          <p>Host a game and you get a five-letter code. Up to three friends type it in to join. Fill empty spots with AI.</p>
         </div>
       </article>
     </div>
@@ -346,7 +399,7 @@ kbd { font: 800 14px/1 Outfit, sans-serif; color: var(--ink); background: #1a172
         </div>
         <div class="side">
           <a class="btn dl" href="#" data-dl><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download for Windows</a>
-          <div class="facts"><span>Version <b class="ver">2.1.0</b></span><span>113 MB</span></div>
+          <div class="facts"><span>Version <b class="ver">3.0.0</b></span><span>115 MB</span></div>
           <p class="alt">Older versions and release notes are on the <a href="#" data-releases>releases page</a>.</p>
         </div>
       </div>
@@ -361,6 +414,8 @@ kbd { font: 800 14px/1 Outfit, sans-serif; color: var(--ink); background: #1a172
         <details><summary>Is it free?</summary><p>Yes. Download it, play it, share it.</p></details>
         <details><summary>Windows says it "protected your PC". Is it safe?</summary><p>That warning appears for any new program that isn't code-signed. Click <b>More info</b>, then <b>Run anyway</b>. The installer only puts files in your user folder and doesn't need admin rights.</p></details>
         <details><summary>Can I add it to Steam?</summary><p>Yes. Tick <b>Add to Steam library</b> in the installer, or run <b>Add Pane Attack to Steam</b> from the Start Menu later. It adds the game with its grid, hero, logo and icon artwork. Steam closes and reopens if it's running.</p></details>
+        <details><summary>How does online play work?</summary><p>Choose <b>multiplayer</b>, then <b>host online</b>. Send the five-letter code to your friends; they choose <b>join online</b> and type it in. Players connect directly to each other, and everyone needs the same version of the game. If the host leaves, the game ends. If someone else leaves, an AI takes over their window.</p></details>
+        <details><summary>Online won't connect. What can I try?</summary><p>Check the code and that you're both on the latest version. Some school and work networks block direct connections between PCs, so try a home network. Windows may also ask whether Pane Attack can use the network; allow it.</p></details>
         <details><summary>How do I update?</summary><p>Download the new installer and run it. It replaces the old version in place, and your Steam shortcut keeps working.</p></details>
         <details><summary>Does it work on Mac or Linux?</summary><p>Not yet. It's Windows only for now.</p></details>
         <details><summary>How do I uninstall it?</summary><p>Open Windows Settings, go to <b>Apps</b>, find Pane Attack and choose <b>Uninstall</b>.</p></details>
