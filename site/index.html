@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pane Attack — a shooter where your windows are the battlefield</title>
+<meta name="description" content="A free desktop shooter for Windows. Your game window shrinks, you shoot its walls to push them back, and big enemies arrive in windows of their own.">
+<meta property="og:title" content="Pane Attack">
+<meta property="og:description" content="A desktop shooter where your windows are the battlefield. Free for Windows.">
+<meta property="og:image" content="https://raw.githubusercontent.com/SourCheese380-stopsuspendingmepls/pane-attack/main/site/assets/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b1152">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2064%2064%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Crect%20x%3D%224%22%20y%3D%226%22%20width%3D%2256%22%20height%3D%2252%22%20rx%3D%2211%22%20fill%3D%22%230b0a14%22/%3E%3Cpath%20d%3D%22M22%2043%2056%2022%22%20stroke%3D%22%231fb8ff%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M22%2043%2056%2022%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M4%2017a11%2011%200%200%201%2011-11h34a11%2011%200%200%201%2011%2011v2H4z%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2213%22%20cy%3D%2212.5%22%20r%3D%222.4%22%20fill%3D%22%230b0a14%22/%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2243%22%20r%3D%226.5%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%224%22%20y%3D%226%22%20width%3D%2256%22%20height%3D%2252%22%20rx%3D%2211%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.5%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+
+:root {
+  --wall-1: #2b1152;   /* desktop wallpaper */
+  --wall-2: #170c35;
+  --wall-3: #0d1a3d;
+  --void: #07060d;     /* inside a game window */
+  --chrome: #1d1b27;   /* title bars */
+  --frame: #121019;
+  --ink: #f1eefa;
+  --muted: #b3aec8;
+  --dim: #7d7896;
+  --dart: #ffc83d;     /* yellow — darts, progress, glow */
+  --beam: #1fb8ff;     /* cyan — the beam */
+  --pink: #ff4fa3;
+  --bits: #a63cff;
+  --r-win: 10px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; color: var(--ink); font-family: Outfit, "Segoe UI", system-ui, sans-serif; font-weight: 600;
+  font-size: 17px; line-height: 1.55;
+  background:
+    radial-gradient(60vw 50vw at 12% 8%, rgba(178,60,255,.42), transparent 70%),
+    radial-gradient(55vw 45vw at 92% 40%, rgba(31,184,255,.22), transparent 70%),
+    radial-gradient(50vw 50vw at 30% 95%, rgba(93,60,255,.3), transparent 70%),
+    linear-gradient(160deg, var(--wall-1), var(--wall-2) 55%, var(--wall-3));
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+body::before { /* faint dot grid, like the game's wallpaper */
+  content: ""; position: fixed; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.2px); background-size: 32px 32px;
+}
+a { color: inherit; }
+img { max-width: 100%; display: block; }
+:focus-visible { outline: 3px solid var(--dart); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------------------------------------------------------- top bar */
+.top { position: relative; z-index: 3; display: flex; align-items: center; gap: 14px; padding: 18px clamp(18px, 4vw, 48px); }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 18px; }
+.brand svg { width: 34px; height: 34px; }
+.top nav { margin-left: auto; display: flex; gap: 22px; font-size: 15px; }
+.top nav a { text-decoration: none; color: var(--muted); }
+.top nav a:hover { color: var(--ink); }
+@media (max-width: 640px) { .top nav { display: none; } }
+
+/* ---------------------------------------------------------- buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 12px; text-decoration: none; cursor: pointer;
+  font: 800 19px/1 Outfit, sans-serif; color: #120d06; background: var(--dart);
+  padding: 17px 26px; border-radius: 14px; border: 0;
+  box-shadow: 0 0 0 3px rgba(255,200,61,.22), 0 10px 30px rgba(255,200,61,.25);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 0 0 5px rgba(255,200,61,.28), 0 14px 36px rgba(255,200,61,.32); }
+.btn:active { transform: translateY(0); }
+.btn svg { width: 22px; height: 22px; flex: none; }
+.btn.small { font-size: 15px; padding: 10px 16px; border-radius: 10px; gap: 8px; }
+.btn.small svg { width: 16px; height: 16px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: 13.5px; color: var(--muted); }
+.facts span { padding: 4px 10px; border-radius: 8px; background: rgba(7,6,13,.45); border: 1px solid rgba(255,255,255,.08); }
+
+/* ---------------------------------------------------------- hero: a live desktop */
+.hero { position: relative; min-height: min(760px, 92vh); }
+#demo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pitch { position: relative; z-index: 2; max-width: 560px; padding: clamp(28px, 7vh, 90px) clamp(18px, 4vw, 48px) 40px; pointer-events: none; }
+.pitch > * { pointer-events: auto; }
+.logo { position: relative; display: inline-block; margin: 0 0 26px; padding: .2em .5em .16em; font: 800 clamp(38px, 4.8vw, 62px)/1 Outfit, sans-serif; letter-spacing: .01em; color: #fff; white-space: nowrap;
+  text-shadow: -3px 0 #1fb8ff, 3px 0 #ff4fa3, 0 12px 34px rgba(5,3,15,.7); }
+.logo::before, .logo::after { content: ""; position: absolute; top: 0; bottom: 0; width: .4em; border: .1em solid #fff; filter: drop-shadow(-3px 0 #1fb8ff) drop-shadow(3px 0 #ff4fa3); }
+.logo::before { left: 0; border-right: 0; }
+.logo::after { right: 0; border-left: 0; }
+.pitch h1 { font-size: clamp(26px, 3.2vw, 36px); line-height: 1.15; font-weight: 800; margin: 0 0 14px; max-width: 18ch; text-wrap: balance; }
+.pitch p { color: var(--muted); margin: 0 0 28px; max-width: 42ch; font-size: 18px; text-shadow: 0 2px 12px rgba(7,6,13,.8); }
+.hint { position: absolute; z-index: 2; right: clamp(18px, 4vw, 48px); bottom: 18px; font-size: 13px; color: var(--dim); }
+@media (max-width: 860px) {
+  .hero { min-height: 0; display: flex; flex-direction: column; }
+  #demo { position: relative; height: 380px; order: 2; }
+  .pitch { padding-bottom: 10px; }
+  .hint { position: static; order: 3; padding: 6px 18px 0; }
+}
+
+/* ---------------------------------------------------------- windows (every section is one) */
+main { position: relative; z-index: 2; padding: 0 clamp(14px, 4vw, 48px) 60px; max-width: 1240px; margin: 0 auto; }
+.win { background: var(--frame); border-radius: var(--r-win); box-shadow: 0 24px 60px rgba(5,3,20,.55), 0 0 0 1px rgba(255,255,255,.1); overflow: hidden; }
+.bar { height: 34px; background: var(--chrome); display: flex; align-items: center; gap: 9px; padding: 0 0 0 12px; font-size: 13px; color: var(--muted); }
+.bar::before { content: ""; width: 9px; height: 9px; border: 1.6px solid #cfcbe0; border-radius: 50%; }
+.bar .caps { margin-left: auto; display: flex; height: 100%; }
+.bar .caps i { width: 44px; height: 100%; display: grid; place-items: center; }
+.bar .caps i svg { width: 10px; height: 10px; stroke: #8c88a0; stroke-width: 1.2; fill: none; }
+.pane { background: var(--void); padding: clamp(22px, 3vw, 36px); position: relative; }
+.pane.starry { background:
+  radial-gradient(420px 260px at 85% 0%, rgba(120,40,210,.22), transparent 70%),
+  radial-gradient(380px 240px at 0% 100%, rgba(20,140,210,.16), transparent 70%), var(--void); }
+section { margin-top: clamp(48px, 8vw, 90px); }
+h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.15; font-weight: 800; margin: 0 0 10px; }
+.lead { color: var(--muted); margin: 0 0 26px; max-width: 60ch; }
+
+/* how it plays: four rules, each a little window, staggered like a messy desktop */
+.rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; align-items: start; }
+.rules .win:nth-child(2) { margin-top: 26px; } .rules .win:nth-child(3) { margin-top: 8px; } .rules .win:nth-child(4) { margin-top: 34px; }
+.rules .pane { padding: 18px 18px 20px; }
+.rules svg.art { width: 100%; height: 120px; display: block; margin-bottom: 14px; }
+.rules h3 { margin: 0 0 6px; font-size: 18px; font-weight: 800; line-height: 1.25; }
+.rules p { margin: 0; color: var(--muted); font-size: 15px; }
+@media (max-width: 980px) { .rules { grid-template-columns: repeat(2, 1fr); } .rules .win { margin-top: 0 !important; } }
+@media (max-width: 560px) { .rules { grid-template-columns: 1fr; } }
+
+/* enemies: every enemy sits in its own window, like in the game */
+.roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.foe .pane { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; padding: 16px; }
+.foe svg { width: 64px; height: 64px; }
+.foe h3 { margin: 0; font-size: 17px; font-weight: 800; }
+.foe p { margin: 2px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.foe .tag { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--pink); }
+.foe.boss svg { width: 64px; height: 64px; }
+
+
+/* controls */
+.split { display: grid; grid-template-columns: 1.1fr .9fr; gap: 22px; align-items: start; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 12px 18px; align-items: center; margin: 0; }
+.keys dt { display: flex; gap: 6px; flex-wrap: wrap; }
+.keys dd { margin: 0; color: var(--muted); }
+@media (max-width: 560px) { .keys { grid-template-columns: 1fr; gap: 6px; } .keys dd { margin-bottom: 10px; } }
+kbd { font: 800 14px/1 Outfit, sans-serif; color: var(--ink); background: #1a1726; border: 1px solid #3b3657; border-bottom-width: 3px; border-radius: 7px; padding: 6px 9px; min-width: 30px; text-align: center; }
+.tips { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.tips li { padding-left: 18px; position: relative; color: var(--muted); font-size: 15.5px; }
+.tips li::before { content: ""; position: absolute; left: 0; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--bits); box-shadow: 0 0 8px var(--bits); }
+.tips b { color: var(--ink); }
+
+/* download */
+.get .pane { display: grid; grid-template-columns: 1fr auto; gap: 26px 40px; align-items: center; }
+.get h2 { margin-bottom: 6px; }
+.get .steps { margin: 18px 0 0; padding-left: 20px; color: var(--muted); font-size: 15.5px; }
+.get .steps li { margin: 4px 0; }
+.get .steps b { color: var(--ink); }
+.get .side { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.get .alt { font-size: 14px; color: var(--dim); }
+.get .alt a { color: var(--muted); }
+@media (max-width: 760px) { .get .pane { grid-template-columns: 1fr; } }
+
+/* faq */
+.faq details { border-top: 1px solid #221f31; }
+.faq details:first-of-type { border-top: 0; }
+.faq summary { cursor: pointer; list-style: none; padding: 16px 4px; font-weight: 700; font-size: 17px; display: flex; justify-content: space-between; gap: 16px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--dart); font-weight: 800; font-size: 22px; line-height: 1; transition: transform .18s ease; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { margin: 0 4px 18px; color: var(--muted); max-width: 70ch; }
+@media (prefers-reduced-motion: reduce) { .faq summary::after, .btn { transition: none; } }
+
+/* footer = taskbar */
+.taskbar { position: relative; z-index: 2; margin-top: 70px; height: 52px; background: rgba(18,16,30,.88); backdrop-filter: blur(14px); border-top: 1px solid rgba(255,255,255,.08); display: flex; align-items: center; gap: 6px; padding: 0 14px; font-size: 13.5px; color: var(--muted); }
+.taskbar .app { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; background: rgba(255,255,255,.06); color: var(--ink); text-decoration: none; position: relative; }
+.taskbar .app svg { width: 22px; height: 22px; }
+.taskbar .app::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: var(--beam); }
+.taskbar a.link { text-decoration: none; padding: 6px 10px; border-radius: 8px; }
+.taskbar a.link:hover { background: rgba(255,255,255,.06); color: var(--ink); }
+.taskbar .clock { margin-left: auto; text-align: right; line-height: 1.25; font-size: 12px; }
+@media (max-width: 560px) { .taskbar a.link { display: none; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#top"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="6" width="56" height="52" rx="11" fill="#0b0a14"/><path d="M22 43 56 22" stroke="#1fb8ff" stroke-width="9" stroke-linecap="round"/><path d="M22 43 56 22" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><path d="M4 17a11 11 0 0 1 11-11h34a11 11 0 0 1 11 11v2H4z" fill="#fff"/><circle cx="13" cy="12.5" r="2.4" fill="#0b0a14"/><circle cx="22" cy="43" r="6.5" fill="#fff"/><rect x="4" y="6" width="56" height="52" rx="11" fill="none" stroke="#fff" stroke-width="3.5"/></svg>Pane Attack</a>
+  <nav aria-label="Sections">
+    <a href="#how">How it plays</a>
+    <a href="#enemies">Enemies</a>
+    <a href="#controls">Controls</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <a class="btn small dl" href="#download" data-dl><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download</a>
+</header>
+
+<div class="hero" id="top">
+  <canvas id="demo" aria-label="A live preview: several game windows floating on a desktop, all showing the same battle"></canvas>
+  <div class="pitch">
+    <div class="logo" role="img" aria-label="Pane Attack">PANE ATTACK</div>
+    <h1>A shooter where your windows are the battlefield.</h1>
+    <p>Your game window keeps shrinking. Shoot its walls to push them back out, and hunt the enemies that open windows of their own.</p>
+    <a class="btn dl" href="#download" data-dl><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download for Windows</a>
+    <div class="facts"><span>Free</span><span>Version <b class="ver">2.1.0</b></span><span>Windows 10 &amp; 11</span><span>113 MB</span></div>
+  </div>
+  <p class="hint">This is a live preview. Move your mouse over the big window to steer.</p>
+</div>
+
+<main>
+
+  <section id="how" aria-labelledby="how-h">
+    <h2 id="how-h">How it plays</h2>
+    <p class="lead">There's no game screen. The game happens in real windows on your desktop, and anything outside a window is invisible.</p>
+    <div class="rules">
+      <article class="win">
+        <div class="bar">shrinking<span class="caps"><i><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></i><i><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></i></span></div>
+        <div class="pane starry">
+          <svg class="art" viewBox="0 0 240 120" aria-hidden="true">
+            <rect x="20" y="12" width="200" height="96" rx="6" fill="none" stroke="#3b3657" stroke-width="2" stroke-dasharray="5 5"/>
+            <rect x="60" y="30" width="120" height="60" rx="5" fill="#0c0b16" stroke="#f1eefa" stroke-width="3"/>
+            <g stroke="#ffc83d" stroke-width="3" stroke-linecap="round" fill="none"><path d="M30 60h20m-6-6 6 6-6 6"/><path d="M210 60h-20m6-6-6 6 6 6"/><path d="M120 16v8"/><path d="M120 104v-8"/></g>
+            <circle cx="120" cy="60" r="6" fill="#fff"/>
+          </svg>
+          <h3>Your window shrinks</h3>
+          <p>All four walls creep inwards the whole time. Let them close in and you'll be dodging in a box the size of a sticky note.</p>
+        </div>
+      </article>
+      <article class="win">
+        <div class="bar">wall punch<span class="caps"><i><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></i><i><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></i></span></div>
+        <div class="pane starry">
+          <svg class="art" viewBox="0 0 240 120" aria-hidden="true">
+            <rect x="24" y="22" width="150" height="76" rx="5" fill="#0c0b16" stroke="#f1eefa" stroke-width="3"/>
+            <circle cx="70" cy="60" r="6" fill="#fff"/>
+            <g fill="#fff"><ellipse cx="100" cy="60" rx="7" ry="3"/><ellipse cx="126" cy="60" rx="7" ry="3"/><ellipse cx="152" cy="60" rx="7" ry="3"/></g>
+            <g stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M182 48l8-6M184 60h10M182 72l8 6"/></g>
+            <path d="M200 60h22m-7-7 7 7-7 7" stroke="#ffc83d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h3>Shoot the walls back</h3>
+          <p>You fire at your cursor automatically. Every shot that leaves the window pushes that wall outwards a little.</p>
+        </div>
+      </article>
+      <article class="win">
+        <div class="bar">stalker<span class="caps"><i><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></i><i><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></i></span></div>
+        <div class="pane starry">
+          <svg class="art" viewBox="0 0 240 120" aria-hidden="true">
+            <rect x="16" y="36" width="130" height="70" rx="5" fill="#0c0b16" stroke="#f1eefa" stroke-width="3"/>
+            <circle cx="60" cy="74" r="6" fill="#fff"/>
+            <rect x="118" y="8" width="100" height="78" rx="5" fill="#0c0b16" stroke="#ff4fa3" stroke-width="3"/>
+            <path d="M168 26l6 10 11-1-6 10 6 9-11 1-6 10-6-10-11-1 6-9-6-10 11 1z" fill="none" stroke="#ff4fa3" stroke-width="3" stroke-linejoin="round"/>
+          </svg>
+          <h3>Big enemies bring windows</h3>
+          <p>Stalkers, gunners and bosses open their own windows and chase you across the screen. Hit them where their window overlaps yours.</p>
+        </div>
+      </article>
+      <article class="win">
+        <div class="bar">shop<span class="caps"><i><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></i><i><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></i></span></div>
+        <div class="pane starry">
+          <svg class="art" viewBox="0 0 240 120" aria-hidden="true">
+            <g fill="#a63cff"><circle cx="34" cy="40" r="5"/><circle cx="52" cy="58" r="4"/><circle cx="30" cy="74" r="4"/><circle cx="58" cy="88" r="5"/><circle cx="76" cy="44" r="3.5"/></g>
+            <rect x="100" y="18" width="56" height="84" rx="9" fill="none" stroke="#f1eefa" stroke-width="2.5"/>
+            <rect x="166" y="18" width="56" height="84" rx="9" fill="none" stroke="#f1eefa" stroke-width="2.5"/>
+            <g fill="#fff"><ellipse cx="118" cy="52" rx="6" ry="2.6" transform="rotate(-14 118 52)"/><ellipse cx="128" cy="48" rx="6" ry="2.6"/><ellipse cx="138" cy="52" rx="6" ry="2.6" transform="rotate(14 138 52)"/></g>
+            <path d="M194 40v24M182 52h24" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="128" cy="84" r="3.5" fill="#a63cff"/><circle cx="194" cy="84" r="3.5" fill="#a63cff"/>
+          </svg>
+          <h3>Upgrade between waves</h3>
+          <p>Kills drop purple bits. Spend them in the shop on fire rate, multishot, pierce, homing, a stronger beam and more.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="enemies" aria-labelledby="en-h">
+    <h2 id="en-h">Know what's coming</h2>
+    <p class="lead">Small enemies roam the whole desktop and only show up when they wander into a window. The big ones never hide.</p>
+    <div class="roster">
+      <article class="win foe"><div class="bar">dart</div><div class="pane">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M50 32 20 18v28z" fill="none" stroke="#ffc83d" stroke-width="4" stroke-linejoin="round"/></svg>
+        <div><h3>Dart</h3><p>Fast, fragile and always heading straight for you.</p></div></div></article>
+      <article class="win foe"><div class="bar">box</div><div class="pane">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="17" width="30" height="30" fill="none" stroke="#5dea5d" stroke-width="4" transform="rotate(20 32 32)" stroke-linejoin="round"/></svg>
+        <div><h3>Box</h3><p>Wobbles towards you and takes a few hits to break.</p></div></div></article>
+      <article class="win foe"><div class="bar">spitter</div><div class="pane">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="14" fill="none" stroke="#38d0ff" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#38d0ff"/></svg>
+        <div><h3>Spitter</h3><p>Keeps its distance and spits pink shots at you.</p></div></div></article>
+      <article class="win foe"><div class="bar">hex</div><div class="pane">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l21 12v24L32 56 11 44V20z" fill="none" stroke="#8ea2ff" stroke-width="4" stroke-linejoin="round"/><path d="M32 23l8 4.5v9L32 41l-8-4.5v-9z" fill="none" stroke="#8ea2ff" stroke-width="3" stroke-linejoin="round"/></svg>
+        <div><h3>Hex</h3><p>Slow and very tough. Hits for two.</p></div></div></article>
+      <article class="win foe"><div class="bar">stalker</div><div class="pane">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l6 13 14-3-9 11 9 11-14-2-6 13-6-13-14 2 9-11-9-11 14 3z" fill="none" stroke="#ff4fa3" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="32" r="6" fill="none" stroke="#ff4fa3" stroke-width="3"/></svg>
+        <div><h3>Stalker</h3><p>Opens its own window and follows you around the screen.</p><span class="tag">Has its own window</span></div></div></article>
+      <article class="win foe"><div class="bar">gunner</div><div class="pane">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="28" cy="34" r="16" fill="none" stroke="#ff9a3c" stroke-width="4"/><circle cx="28" cy="34" r="7" fill="none" stroke="#ff9a3c" stroke-width="3"/><path d="M38 26l14-10" stroke="#ff9a3c" stroke-width="8" stroke-linecap="round"/></svg>
+        <div><h3>Gunner</h3><p>Hangs back and lobs slow orange orbs from off-screen.</p><span class="tag">Has its own window</span></div></div></article>
+      <article class="win foe"><div class="bar">vise</div><div class="pane">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 12h-10v40h10M40 12h10v40H40" fill="none" stroke="#ff3355" stroke-width="5" stroke-linejoin="round"/><g stroke="#ff3355" stroke-width="2.5"><path d="M26 40l12-14M26 50l12-14M26 30l12-14"/></g></svg>
+        <div><h3>Vise</h3><p>Clamps onto your window's edge and makes it shrink faster.</p><span class="tag">Has its own window</span></div></div></article>
+      <article class="win foe boss"><div class="bar">HALO</div><div class="pane starry">
+        <svg viewBox="0 0 96 96" aria-hidden="true"><g fill="none" stroke="#c07bff" stroke-width="5" stroke-linecap="round"><path d="M48 8a40 40 0 0 1 34.6 20"/><path d="M86.6 58A40 40 0 0 1 58 86.7"/><path d="M28 82.6A40 40 0 0 1 9.4 38"/><path d="M48 19a29 29 0 0 1 25 43"/><path d="M38 75.5A29 29 0 0 1 24 31"/><path d="M48 30a18 18 0 0 1 17 22"/><path d="M40 64a18 18 0 0 1-9-20"/></g><circle cx="48" cy="48" r="8" fill="#ff4fa3"/></svg>
+        <div><h3>HALO</h3><p>The boss. Fires rings of bullets, then dashes straight at you.</p><span class="tag">Every fifth wave</span></div></div></article>
+    </div>
+  </section>
+
+  <section id="controls" aria-labelledby="ct-h">
+    <div class="split">
+      <div class="win">
+        <div class="bar">controls<span class="caps"><i><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></i><i><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></i></span></div>
+        <div class="pane">
+          <h2 id="ct-h">Controls</h2>
+          <dl class="keys">
+            <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd>
+            <dt><kbd>Mouse</kbd></dt><dd>Aim. You shoot automatically.</dd>
+            <dt><kbd>Space</kbd><kbd>Right-click</kbd></dt><dd>Fire the beam, which also slams a wall open</dd>
+            <dt><kbd>Shift</kbd></dt><dd>Dash</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Pause</dd>
+            <dt><kbd>M</kbd></dt><dd>Mute</dd>
+          </dl>
+        </div>
+      </div>
+      <div class="win">
+        <div class="bar">tips.txt<span class="caps"><i><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></i><i><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></i></span></div>
+        <div class="pane starry">
+          <h2>Tips</h2>
+          <ul class="tips">
+            <li><b>Aim at the walls between fights.</b> A roomy window gives you space to dodge when a wave starts.</li>
+            <li><b>Watch the edges.</b> Enemies come in from outside the window, and you won't see them until they cross the frame.</li>
+            <li><b>Save the beam for bosses.</b> It hits everything in a line and punches a wall far out.</li>
+            <li><b>Pick up your bits.</b> Upgrading magnet early means you don't have to chase them.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download" class="get" aria-labelledby="dl-h">
+    <div class="win">
+      <div class="bar">PaneAttack-Setup.exe<span class="caps"><i><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></i><i><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></i></span></div>
+      <div class="pane starry">
+        <div>
+          <h2 id="dl-h">Download Pane Attack</h2>
+          <p class="lead" style="margin-bottom:0">Free for Windows 10 and 11 (64-bit). The installer sets up a Start Menu entry and an uninstaller, and can add the game to your Steam library with artwork.</p>
+          <ol class="steps">
+            <li>Run <b>PaneAttack-Setup.exe</b>.</li>
+            <li>If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>. The game isn't code-signed yet.</li>
+            <li>Pick your options and press <b>Install</b>.</li>
+          </ol>
+        </div>
+        <div class="side">
+          <a class="btn dl" href="#" data-dl><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download for Windows</a>
+          <div class="facts"><span>Version <b class="ver">2.1.0</b></span><span>113 MB</span></div>
+          <p class="alt">Older versions and release notes are on the <a href="#" data-releases>releases page</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="faq" aria-labelledby="faq-h">
+    <div class="win">
+      <div class="bar">faq<span class="caps"><i><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></i><i><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></i></span></div>
+      <div class="pane">
+        <h2 id="faq-h">Questions</h2>
+        <details><summary>Is it free?</summary><p>Yes. Download it, play it, share it.</p></details>
+        <details><summary>Windows says it "protected your PC". Is it safe?</summary><p>That warning appears for any new program that isn't code-signed. Click <b>More info</b>, then <b>Run anyway</b>. The installer only puts files in your user folder and doesn't need admin rights.</p></details>
+        <details><summary>Can I add it to Steam?</summary><p>Yes. Tick <b>Add to Steam library</b> in the installer, or run <b>Add Pane Attack to Steam</b> from the Start Menu later. It adds the game with its grid, hero, logo and icon artwork. Steam closes and reopens if it's running.</p></details>
+        <details><summary>How do I update?</summary><p>Download the new installer and run it. It replaces the old version in place, and your Steam shortcut keeps working.</p></details>
+        <details><summary>Does it work on Mac or Linux?</summary><p>Not yet. It's Windows only for now.</p></details>
+        <details><summary>How do I uninstall it?</summary><p>Open Windows Settings, go to <b>Apps</b>, find Pane Attack and choose <b>Uninstall</b>.</p></details>
+        <details><summary>The game paused when I clicked my desktop.</summary><p>The game needs keyboard focus to read your movement keys, so it pauses when another window takes it. Click the game window to carry on.</p></details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="taskbar">
+  <a class="app" href="#top"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="6" width="56" height="52" rx="11" fill="#0b0a14"/><path d="M22 43 56 22" stroke="#1fb8ff" stroke-width="9" stroke-linecap="round"/><path d="M22 43 56 22" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><path d="M4 17a11 11 0 0 1 11-11h34a11 11 0 0 1 11 11v2H4z" fill="#fff"/><circle cx="13" cy="12.5" r="2.4" fill="#0b0a14"/><circle cx="22" cy="43" r="6.5" fill="#fff"/><rect x="4" y="6" width="56" height="52" rx="11" fill="none" stroke="#fff" stroke-width="3.5"/></svg>Pane Attack</a>
+  <a class="link" href="#download">Download</a>
+  <a class="link" href="#" data-releases>Releases</a>
+  <a class="link" href="https://github.com/SourCheese380-stopsuspendingmepls" rel="noopener">Made by Daniel Gombos</a>
+  <div class="clock" aria-hidden="true"><div id="clk-t">--:--</div><div id="clk-d"></div></div>
+</footer>
+
+<script>
+// ---------------------------------------------------------------- download links
+// Upload the installer to a GitHub release with this exact file name and these links always
+// point at the newest one.
+const REPO = 'SourCheese380-stopsuspendingmepls/pane-attack';
+const DOWNLOAD_URL = `https://github.com/${REPO}/releases/latest/download/PaneAttack-Setup.exe`;
+const RELEASES_URL = `https://github.com/${REPO}/releases`;
+document.querySelectorAll('[data-dl]').forEach((a) => { a.href = DOWNLOAD_URL; });
+document.querySelectorAll('[data-releases]').forEach((a) => { a.href = RELEASES_URL; });
+
+// taskbar clock
+const clk = () => { const d = new Date(); document.getElementById('clk-t').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); document.getElementById('clk-d').textContent = d.toLocaleDateString(); };
+clk(); setInterval(clk, 15000);
+
+// ---------------------------------------------------------------- live hero demo
+// A tiny version of the game: several windows float on the page and each one shows the same
+// world. Things outside a window are invisible, exactly like on your real desktop.
+(() => {
+  const cv = document.getElementById('demo'), ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TAU = Math.PI * 2, rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  let W = 0, H = 0, DPR = 1, wins = [], stars = [], neb = [], T = 0;
+  const S = { p: { x: 0, y: 0 }, en: [], bul: [], pk: [], parts: [], beams: [], beamT: 3, fireT: 0, mouse: null };
+  const COL = { dart: '#ffc83d', box: '#5dea5d', spit: '#38d0ff', hex: '#8ea2ff' };
+
+  function layout() {
+    const r = cv.getBoundingClientRect();
+    W = r.width; H = r.height; DPR = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    const narrow = W < 860;
+    const m = narrow
+      ? { x: W * 0.06, y: H * 0.16, w: W * 0.6, h: H * 0.62 }
+      : { x: W * 0.46, y: H * 0.17, w: Math.min(560, W * 0.34), h: Math.min(400, H * 0.52) };
+    const old = wins.find((w) => w.main);
+    wins = [
+      { title: 'pane attack :)', main: true, bx: m.x, by: m.y, w: m.w, h: m.h, base: { w: m.w, h: m.h }, ph: 0 },
+      { title: 'HALO', bx: narrow ? W * 0.6 : m.x + m.w + W * 0.03, by: H * 0.08, w: narrow ? W * 0.36 : Math.min(300, W * 0.19), h: narrow ? H * 0.34 : Math.min(260, H * 0.33), ph: 1.3, boss: true },
+      { title: 'stalker', bx: narrow ? W * 0.66 : m.x + m.w * 0.05 - 60, by: narrow ? H * 0.58 : m.y + m.h + 26, w: narrow ? W * 0.3 : 190, h: narrow ? H * 0.3 : 160, ph: 2.6, foe: 'stalker' },
+      { title: 'gunner', bx: narrow ? -999 : m.x + m.w + W * 0.05, by: H * 0.56, w: 200, h: 170, ph: 4.1, foe: 'gunner' },
+    ].filter((w) => w.bx > -900);
+    for (const w of wins) { w.bx = clamp(w.bx, 8, W - w.w - 14); w.by = clamp(w.by, 8, H - w.h - 14); }
+    if (old) Object.assign(wins[0], { w: old.w, h: old.h });
+    stars = Array.from({ length: Math.round((W * H) / 2600) }, () => ({ x: rand(0, W), y: rand(0, H), s: rand(0.6, 1.8), a: rand(0.15, 0.7) }));
+    neb = [['120,40,210', 0.3, 0.2], ['20,140,210', 0.8, 0.5], ['210,40,130', 0.55, 0.85], ['40,170,100', 0.95, 0.1]].map(([c, x, y]) => ({ c, x: x * W, y: y * H, r: Math.max(W, H) * 0.32 }));
+    const mw = wins[0];
+    S.p.x = mw.bx + mw.w / 2; S.p.y = mw.by + mw.h / 2 + 14;
+  }
+  const rectOf = (w) => ({ x: w.bx + Math.sin(T * 0.5 + w.ph) * 6, y: w.by + Math.cos(T * 0.4 + w.ph) * 5, w: w.w, h: w.h });
+  const inside = (x, y, r) => x > r.x && x < r.x + r.w && y > r.y + 28 && y < r.y + r.h;
+
+  function spawn() {
+    const types = ['dart', 'dart', 'dart', 'box', 'spit', 'hex'];
+    const edge = Math.floor(Math.random() * 4);
+    const x = edge === 0 ? -20 : edge === 1 ? W + 20 : rand(0, W), y = edge === 2 ? -20 : edge === 3 ? H + 20 : rand(0, H);
+    S.en.push({ t: types[Math.floor(Math.random() * types.length)], x, y, hp: 1, rot: rand(0, TAU), sp: rand(40, 85) });
+  }
+  function burst(x, y, c, n) { for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(40, 200); S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: rand(0.3, 0.7), c }); } }
+
+  function step(dt) {
+    T += dt;
+    const mw = wins[0], mr = rectOf(mw);
+    // the main window shrinks, and shots that hit its edge push it back (kept within sensible bounds)
+    mw.w = clamp(mw.w - dt * 8, mw.base.w * 0.62, mw.base.w * 1.06);
+    mw.h = clamp(mw.h - dt * 6, mw.base.h * 0.62, mw.base.h * 1.06);
+    // player: follow the mouse inside the main window, otherwise drift
+    let tx, ty;
+    if (S.mouse && inside(S.mouse.x, S.mouse.y, mr)) { tx = S.mouse.x; ty = S.mouse.y; }
+    else { tx = mr.x + mr.w / 2 + Math.cos(T * 0.7) * mr.w * 0.25; ty = mr.y + 28 + (mr.h - 28) / 2 + Math.sin(T * 1.1) * (mr.h - 28) * 0.22; }
+    const dx = tx - S.p.x, dy = ty - S.p.y, d = Math.hypot(dx, dy);
+    if (d > 1) { const s = Math.min(d, 240 * dt); S.p.x += (dx / d) * s; S.p.y += (dy / d) * s; }
+    S.p.x = clamp(S.p.x, mr.x + 12, mr.x + mr.w - 12); S.p.y = clamp(S.p.y, mr.y + 40, mr.y + mr.h - 12);
+    // enemies
+    if (S.en.length < 34 && Math.random() < dt * 5) spawn();
+    for (const e of S.en) { const ex = S.p.x - e.x, ey = S.p.y - e.y, ed = Math.hypot(ex, ey) || 1; e.x += (ex / ed) * e.sp * dt; e.y += (ey / ed) * e.sp * dt; e.rot += dt * (e.t === 'dart' ? 0 : 1.2); if (e.t === 'dart') e.rot = Math.atan2(ey, ex); if (ed < 16) { e.dead = true; burst(e.x, e.y, COL[e.t], 8); } }
+    // auto-fire at the nearest visible enemy, or at a wall
+    S.fireT -= dt;
+    if (S.fireT <= 0) {
+      S.fireT = 0.16;
+      let best = null, bd = 1e9;
+      for (const e of S.en) { if (!inside(e.x, e.y, mr)) continue; const dd = Math.hypot(e.x - S.p.x, e.y - S.p.y); if (dd < bd) { bd = dd; best = e; } }
+      const a = best ? Math.atan2(best.y - S.p.y, best.x - S.p.x) : T * 1.7;
+      S.bul.push({ x: S.p.x, y: S.p.y, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520 });
+    }
+    for (const b of S.bul) {
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      for (const e of S.en) if (!e.dead && Math.hypot(e.x - b.x, e.y - b.y) < 12) { e.dead = true; b.dead = true; burst(e.x, e.y, COL[e.t], 10); for (let k = 0; k < 3; k++) S.pk.push({ x: e.x + rand(-6, 6), y: e.y + rand(-6, 6), l: 4 }); break; }
+      if (!b.dead && !inside(b.x, b.y, mr) && !wins.slice(1).some((w) => inside(b.x, b.y, rectOf(w)))) {
+        b.dead = true;
+        // wall punch
+        if (b.x < mr.x || b.x > mr.x + mr.w) mw.w += 3; else mw.h += 3;
+        burst(clamp(b.x, mr.x, mr.x + mr.w), clamp(b.y, mr.y + 28, mr.y + mr.h), '#ffffff', 3);
+      }
+    }
+    for (const k of S.pk) { const kx = S.p.x - k.x, ky = S.p.y - k.y, kd = Math.hypot(kx, ky) || 1; if (kd < 90) { k.x += (kx / kd) * 260 * dt; k.y += (ky / kd) * 260 * dt; } k.l -= dt; if (kd < 10) k.l = 0; }
+    // the beam fires at the boss every few seconds and crosses every window it passes
+    S.beamT -= dt;
+    if (S.beamT <= 0) { const br = rectOf(wins.find((w) => w.boss)); S.beams.push({ x: S.p.x, y: S.p.y, a: Math.atan2(br.y + br.h / 2 + 14 - S.p.y, br.x + br.w / 2 - S.p.x), t: 0.5 }); S.beamT = 4.5; mw.w += 18; }
+    for (const bm of S.beams) { bm.t -= dt; for (const e of S.en) { const rx = e.x - bm.x, ry = e.y - bm.y, cx = Math.cos(bm.a), cy = Math.sin(bm.a); if (rx * cx + ry * cy > 0 && Math.abs(rx * cy - ry * cx) < 16 && !e.dead) { e.dead = true; burst(e.x, e.y, COL[e.t], 8); } } }
+    for (const q of S.parts) { q.l -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.94; q.vy *= 0.94; }
+    S.en = S.en.filter((e) => !e.dead); S.bul = S.bul.filter((b) => !b.dead);
+    S.pk = S.pk.filter((k) => k.l > 0); S.parts = S.parts.filter((q) => q.l > 0); S.beams = S.beams.filter((b) => b.t > 0);
+  }
+
+  // ---- drawing
+  function world(r) {
+    ctx.fillStyle = '#07060d'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    for (const n of neb) { const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r); g.addColorStop(0, `rgba(${n.c},.22)`); g.addColorStop(1, `rgba(${n.c},0)`); ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h); }
+    ctx.fillStyle = '#fff'; for (const s of stars) { ctx.globalAlpha = s.a; ctx.fillRect(s.x, s.y, s.s, s.s); } ctx.globalAlpha = 1;
+    ctx.fillStyle = '#a63cff'; for (const k of S.pk) { ctx.beginPath(); ctx.arc(k.x, k.y, 3, 0, TAU); ctx.fill(); }
+    ctx.lineWidth = 2.6; ctx.lineJoin = 'round';
+    for (const e of S.en) {
+      ctx.strokeStyle = COL[e.t]; ctx.fillStyle = COL[e.t];
+      if (e.t === 'dart') { const a = e.rot; ctx.beginPath(); ctx.moveTo(e.x + Math.cos(a) * 11, e.y + Math.sin(a) * 11); ctx.lineTo(e.x + Math.cos(a + 2.4) * 8, e.y + Math.sin(a + 2.4) * 8); ctx.lineTo(e.x + Math.cos(a - 2.4) * 8, e.y + Math.sin(a - 2.4) * 8); ctx.closePath(); ctx.stroke(); }
+      else if (e.t === 'box') { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot); ctx.strokeRect(-7, -7, 14, 14); ctx.restore(); }
+      else if (e.t === 'spit') { ctx.beginPath(); ctx.arc(e.x, e.y, 8, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(e.x, e.y, 2.5, 0, TAU); ctx.fill(); }
+      else { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = e.rot + (i / 6) * TAU; ctx.lineTo(e.x + Math.cos(a) * 13, e.y + Math.sin(a) * 13); } ctx.closePath(); ctx.stroke(); }
+    }
+    ctx.fillStyle = '#fff'; for (const b of S.bul) { ctx.beginPath(); ctx.ellipse(b.x, b.y, 6, 2.6, Math.atan2(b.vy, b.vx), 0, TAU); ctx.fill(); }
+    for (const q of S.parts) { ctx.globalAlpha = clamp(q.l / 0.5, 0, 1); ctx.fillStyle = q.c; ctx.fillRect(q.x - 1.5, q.y - 1.5, 3, 3); } ctx.globalAlpha = 1;
+    for (const bm of S.beams) { const k = bm.t / 0.5, L = 3000, ex = bm.x + Math.cos(bm.a) * L, ey = bm.y + Math.sin(bm.a) * L; ctx.lineCap = 'round'; ctx.strokeStyle = '#1fb8ff'; ctx.lineWidth = 26 * (0.4 + k); ctx.beginPath(); ctx.moveTo(bm.x, bm.y); ctx.lineTo(ex, ey); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 12 * k; ctx.beginPath(); ctx.moveTo(bm.x, bm.y); ctx.lineTo(ex, ey); ctx.stroke(); ctx.lineCap = 'butt'; }
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(S.p.x, S.p.y, 7, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(S.p.x, S.p.y, 11, 0, TAU); ctx.stroke();
+  }
+  function foe(w, r) {
+    const cx = r.x + r.w / 2, cy = r.y + 28 + (r.h - 28) / 2;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (w.boss) {
+      const R = Math.min(r.w, r.h - 28) * 0.3; ctx.strokeStyle = '#c07bff'; ctx.lineWidth = 5;
+      for (let k = 0; k < 3; k++) { const rr = R * (1 - k * 0.27), rot = T * (k % 2 ? -1.4 : 1) + k; for (let s = 0; s < 3; s++) { ctx.beginPath(); ctx.arc(cx, cy, rr, rot + (s / 3) * TAU, rot + (s / 3) * TAU + TAU / 3 - 0.45); ctx.stroke(); } }
+      ctx.fillStyle = '#ff4fa3'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.2 + Math.sin(T * 8) * 1.5, 0, TAU); ctx.fill();
+      ctx.lineWidth = 2.5; for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + T * 0.4, d = R * 1.5 + ((T * 30) % 40); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 4, 0, TAU); ctx.stroke(); }
+    } else if (w.foe === 'stalker') {
+      const R = 30; ctx.strokeStyle = '#ff4fa3'; ctx.lineWidth = 4; ctx.beginPath();
+      for (let i = 0; i < 12; i++) { const a = T * 1.5 + (i / 12) * TAU, rr = i % 2 ? R * 0.55 : R; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, TAU); ctx.stroke();
+    } else {
+      const R = 24, aim = Math.atan2(S.p.y - cy, S.p.x - cx); ctx.strokeStyle = '#ff9a3c'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(cx + Math.cos(aim) * R * 0.6, cy + Math.sin(aim) * R * 0.6); ctx.lineTo(cx + Math.cos(aim) * (R + 14), cy + Math.sin(aim) * (R + 14)); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+  function frame(w) {
+    const r = rectOf(w), tb = 28;
+    ctx.save(); ctx.shadowColor = 'rgba(5,3,20,.6)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
+    ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 9); ctx.fillStyle = '#121019'; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 9); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y + tb, r.w, r.h - tb); ctx.clip(); world(r); if (!w.main) foe(w, r); ctx.restore();
+    ctx.fillStyle = '#1d1b27'; ctx.fillRect(r.x, r.y, r.w, tb);
+    ctx.strokeStyle = '#cfcbe0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(r.x + 14, r.y + tb / 2, 4, 0, TAU); ctx.stroke();
+    ctx.font = '600 12px Outfit, sans-serif'; ctx.fillStyle = '#b3aec8'; ctx.textBaseline = 'middle'; ctx.fillText(w.title, r.x + 25, r.y + tb / 2 + 1);
+    if (r.w > 190) { ctx.strokeStyle = '#8c88a0'; ctx.lineWidth = 1.2; const bx = r.x + r.w - 18, by = r.y + tb / 2;
+    ctx.beginPath(); ctx.moveTo(bx - 4, by - 4); ctx.lineTo(bx + 4, by + 4); ctx.moveTo(bx + 4, by - 4); ctx.lineTo(bx - 4, by + 4); ctx.stroke();
+    ctx.strokeRect(bx - 34, by - 4, 8, 8); ctx.beginPath(); ctx.moveTo(bx - 62, by); ctx.lineTo(bx - 54, by); ctx.stroke(); }
+    if (w.main) { // HUD
+      ctx.fillStyle = '#a63cff'; ctx.beginPath(); ctx.arc(r.x + 16, r.y + tb + 18, 4, 0, TAU); ctx.fill();
+      ctx.font = '800 16px Outfit, sans-serif'; ctx.fillStyle = '#b45cff'; ctx.fillText(String(1514 + Math.floor(T * 3)), r.x + 25, r.y + tb + 18);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(`${Math.floor(T) % 40}/40`, r.x + r.w - 12, r.y + tb + 18); ctx.textAlign = 'left';
+      ctx.fillStyle = '#25222f'; ctx.fillRect(r.x + 10, r.y + r.h - 10, r.w - 20, 3); ctx.fillStyle = '#ffc83d'; ctx.fillRect(r.x + 10, r.y + r.h - 10, (r.w - 20) * ((T % 40) / 40), 3);
+    }
+    ctx.restore();
+    ctx.beginPath(); ctx.roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 9); ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+    // draw back to front: side windows first, the main window last so it reads as the focus
+    for (const w of [...wins.slice(1), wins[0]]) frame(w);
+  }
+
+  let last = performance.now(), visible = true;
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (visible) { step(dt); draw(); }
+    requestAnimationFrame(loop);
+  }
+  cv.addEventListener('pointermove', (e) => { const r = cv.getBoundingClientRect(); S.mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
+  cv.addEventListener('pointerleave', () => { S.mouse = null; });
+  // the pitch text sits on top of the canvas; still track the mouse when it's over the canvas area
+  document.querySelector('.hero').addEventListener('pointermove', (e) => { const r = cv.getBoundingClientRect(); S.mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(cv);
+  addEventListener('resize', layout);
+  document.fonts.ready.then(() => {
+    layout();
+    for (let i = 0; i < 22; i++) S.en.push({ t: ['dart', 'dart', 'box', 'spit', 'hex'][i % 5], x: rand(0, W), y: rand(0, H), hp: 1, rot: rand(0, TAU), sp: rand(40, 85) });
+    for (let i = 0; i < 90; i++) step(1 / 30);
+    if (reduce) { for (let i = 0; i < 160; i++) step(1 / 30); draw(); } // one still frame
+    else requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>
